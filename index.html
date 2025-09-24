@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elquiz - Platform Quiz Online</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .themed-background {
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        .themed-background::before {
+            content: '';
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            border-radius: 0.75rem; /* rounded-xl */
+        }
+        .themed-content {
+            position: relative;
+            z-index: 10;
+        }
+        .timer-container {
+            position: relative;
+            width: 100px;
+            height: 100px;
+        }
+        .timer-svg {
+            transform: rotate(-90deg);
+            width: 100px;
+            height: 100px;
+        }
+        .timer-circle {
+            transition: stroke-dashoffset 1s linear;
+            stroke: #4f46e5; /* indigo-600 */
+            stroke-width: 8;
+            fill: transparent;
+        }
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        .subject-card-new {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            border-radius: 0.75rem; /* rounded-xl */
+        }
+        .subject-card-new:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.25);
+        }
+        .subject-card-new .bg-image {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-size: cover;
+            background-position: center;
+            transition: transform 0.5s ease;
+        }
+        .subject-card-new:hover .bg-image {
+            transform: scale(1.1);
+        }
+        .subject-card-new .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.1) 50%, rgba(0,0,0,0) 100%);
+            border-radius: 0.75rem;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- === HALAMAN UTAMA: PENJELASAN & LOGIN === -->
+    <div id="main-page" class="page active">
+        <div class="min-h-screen flex flex-col items-center justify-center bg-gray-100 p-4">
+            <div class="w-full max-w-4xl bg-white shadow-2xl rounded-2xl overflow-hidden flex flex-col md:flex-row">
+                <!-- Kolom Kiri: Informasi Aplikasi -->
+                <div class="w-full md:w-1/2 p-8 md:p-12 bg-indigo-600 text-white flex flex-col justify-between">
+                    <div>
+                        <h1 class="text-4xl font-bold mb-4">Selamat Datang di Elquiz</h1>
+                        <p class="mb-6 text-indigo-200">Platform kuis online yang dirancang untuk membantu siswa belajar dan berkompetisi secara jujur, adil, dan menyenangkan.</p>
+                        <div class="space-y-4">
+                            <div class="flex items-start">
+                                <i class="fas fa-shield-alt mt-1 mr-3 text-indigo-300"></i>
+                                <span><strong class="font-semibold">Anti-Curang:</strong> Dirancang untuk meminimalisir kecurangan dengan timer dan navigasi terbatas.</span>
+                            </div>
+                            <div class="flex items-start">
+                                <i class="fas fa-gamepad mt-1 mr-3 text-indigo-300"></i>
+                                <span><strong class="font-semibold">Mode Beragam:</strong> Pilih mode belajar, kompetisi, atau tantang temanmu di mode multiplayer.</span>
+                            </div>
+                            <div class="flex items-start">
+                                <i class="fas fa-trophy mt-1 mr-3 text-indigo-300"></i>
+                                <span><strong class="font-semibold">Leaderboard & Achievement:</strong> Raih skor tertinggi dan kumpulkan pencapaian unik.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-8">
+                        <h3 class="text-lg font-semibold mb-2">Cara Menjalankan Aplikasi</h3>
+                        <p class="text-sm text-indigo-200">Aplikasi ini adalah file HTML mandiri. Cukup simpan halaman ini (Ctrl+S atau Cmd+S) sebagai file `.html` dan buka di browser web modern seperti Chrome, Firefox, atau Edge untuk memulai.</p>
+                    </div>
+                </div>
+                <!-- Kolom Kanan: Form Login -->
+                <div class="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">Login</h2>
+                    <p class="text-gray-600 mb-6">Masuk sebagai Siswa atau Admin.</p>
+                    <div id="login-error" class="hidden text-red-500 bg-red-100 p-3 rounded-lg mb-4 text-sm"></div>
+                    <form id="login-form">
+                        <div class="mb-4">
+                            <label for="email" class="block text-gray-700 font-medium mb-2">Email</label>
+                            <input type="email" id="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="contoh@email.com" required>
+                        </div>
+                        <div class="mb-6">
+                            <label for="password" class="block text-gray-700 font-medium mb-2">Password</label>
+                            <input type="password" id="password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="********" required>
+                        </div>
+                        <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition duration-300">Masuk</button>
+                    </form>
+                    <div class="mt-4 text-xs text-gray-500">
+                        <p><strong>Akun Admin:</strong> admin@elquiz.com / admin123</p>
+                        <p><strong>Akun Siswa:</strong> siswa1@elquiz.com / siswa123</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- === DASHBOARD ADMIN === -->
+    <div id="admin-dashboard" class="page">
+        <nav class="bg-white shadow-md p-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-indigo-600">Dashboard Admin</h1>
+            <div>
+                <span id="admin-name" class="mr-4"></span>
+                <button id="admin-logout-btn" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition">Logout</button>
+            </div>
+        </nav>
+        <div class="p-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Manajemen Kuis -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold mb-4">Manajemen Kuis</h2>
+                    <button id="add-quiz-btn" class="w-full bg-indigo-500 text-white py-2 rounded-lg hover:bg-indigo-600 mb-4 transition">Buat Kuis Baru</button>
+                    <div id="admin-quiz-list" class="space-y-3"></div>
+                </div>
+                <!-- Manajemen Siswa -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold mb-4">Manajemen Siswa</h2>
+                    <div id="admin-student-list" class="space-y-3 max-h-96 overflow-y-auto"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === DASHBOARD SISWA === -->
+    <div id="student-dashboard" class="page">
+        <nav class="bg-white shadow-md p-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-indigo-600">Selamat Datang, <span id="student-name"></span>!</h1>
+            <div>
+                <button id="leaderboard-btn" class="bg-amber-500 text-white px-4 py-2 rounded-lg hover:bg-amber-600 transition mr-2"><i class="fas fa-trophy mr-2"></i>Leaderboard</button>
+                <button id="student-logout-btn" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition">Logout</button>
+            </div>
+        </nav>
+        <div class="p-8">
+            <h2 class="text-3xl font-bold text-center mb-8">Pilih Mata Pelajaran</h2>
+            <div id="subject-selection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Kartu mata pelajaran akan dimasukkan di sini oleh JS -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- === HALAMAN DAFTAR KUIS (SISWA) === -->
+    <div id="quiz-list-page" class="page">
+        <div class="p-8">
+            <button id="back-to-subjects-btn" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition mb-6"><i class="fas fa-arrow-left mr-2"></i>Kembali</button>
+            <h2 id="quiz-list-title" class="text-3xl font-bold text-center mb-8"></h2>
+            <div id="quiz-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Kartu kuis akan dimasukkan di sini oleh JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- === HALAMAN KUIS AKTIF === -->
+    <div id="quiz-page" class="page">
+        <div class="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+            <div class="w-full max-w-4xl bg-white rounded-2xl shadow-2xl p-8">
+                <!-- Header Kuis -->
+                <div class="flex justify-between items-center mb-6 border-b pb-4">
+                    <div>
+                        <h2 id="quiz-active-title" class="text-2xl font-bold text-indigo-600"></h2>
+                        <p id="quiz-active-subject" class="text-gray-500"></p>
+                    </div>
+                    <div id="timer-display-container" class="timer-container">
+                        <svg class="timer-svg">
+                            <circle class="text-gray-300" stroke-width="8" stroke="currentColor" fill="transparent" r="46" cx="50" cy="50"/>
+                            <circle id="timer-progress-circle" class="timer-circle" stroke-dasharray="289" stroke-dashoffset="289" r="46" cx="50" cy="50"/>
+                        </svg>
+                        <span id="timer-text" class="timer-text">30</span>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                    <div id="quiz-progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                
+                <!-- Konten Soal -->
+                <div id="question-container">
+                    <p id="question-number" class="text-sm text-gray-500 mb-2"></p>
+                    <p id="question-text" class="text-xl font-medium mb-6"></p>
+                    <div id="options-container" class="space-y-4">
+                        <!-- Pilihan ganda akan dimasukkan di sini -->
+                    </div>
+                </div>
+                
+                <!-- Navigasi -->
+                <div class="mt-8 flex justify-between">
+                    <button id="prev-question-btn" class="bg-gray-300 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-400 transition"><i class="fas fa-chevron-left mr-2"></i>Sebelumnya</button>
+                    <button id="next-question-btn" class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition">Selanjutnya<i class="fas fa-chevron-right ml-2"></i></button>
+                    <button id="finish-quiz-btn" class="hidden bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 transition">Selesaikan Kuis<i class="fas fa-check ml-2"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === HALAMAN MULTIPLAYER === -->
+    <div id="multiplayer-page" class="page">
+        <div class="min-h-screen bg-gray-900 text-white flex flex-col items-center justify-center p-4">
+            <div id="multiplayer-lobby" class="text-center">
+                <h2 class="text-4xl font-bold mb-4">Lobby Multiplayer</h2>
+                <p id="multiplayer-status" class="text-xl text-indigo-400 mb-6">Mencari lawan...</p>
+                <div class="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-indigo-500 mx-auto"></div>
+                <button id="cancel-multiplayer-btn" class="mt-8 bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition">Batal</button>
+            </div>
+
+            <div id="multiplayer-quiz-area" class="hidden w-full max-w-6xl">
+                 <h2 id="multiplayer-quiz-title" class="text-3xl font-bold text-center mb-6"></h2>
+                <div class="grid grid-cols-2 gap-8">
+                    <!-- Player 1 -->
+                    <div class="bg-gray-800 p-6 rounded-xl">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 id="mp-player1-name" class="text-2xl font-semibold"></h3>
+                            <div class="text-xl font-bold text-green-400">Skor: <span id="mp-player1-score">0</span></div>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-4">
+                            <div id="mp-player1-progress" class="bg-green-500 h-4 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <!-- Player 2 -->
+                    <div class="bg-gray-800 p-6 rounded-xl">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 id="mp-player2-name" class="text-2xl font-semibold">Lawan</h3>
+                            <div class="text-xl font-bold text-red-400">Skor: <span id="mp-player2-score">0</span></div>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-4">
+                            <div id="mp-player2-progress" class="bg-red-500 h-4 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Quiz Interface for Multiplayer -->
+                <div id="mp-quiz-interface" class="mt-8 bg-gray-800 p-8 rounded-xl">
+                    <!-- Timer for MP -->
+                     <div class="flex justify-center mb-6">
+                        <div id="mp-timer-display-container" class="timer-container">
+                            <svg class="timer-svg">
+                                <circle class="text-gray-600" stroke-width="8" stroke="currentColor" fill="transparent" r="46" cx="50" cy="50"/>
+                                <circle id="mp-timer-progress-circle" class="timer-circle" stroke-dasharray="289" stroke-dashoffset="289" r="46" cx="50" cy="50"/>
+                            </svg>
+                            <span id="mp-timer-text" class="timer-text">30</span>
+                        </div>
+                    </div>
+                    <p id="mp-question-number" class="text-sm text-gray-400 mb-2"></p>
+                    <p id="mp-question-text" class="text-xl font-medium mb-6"></p>
+                    <div id="mp-options-container" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- === HALAMAN HASIL KUIS === -->
+    <div id="results-page" class="page">
+        <div class="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+            <div id="result-card" class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 text-center fade-in">
+                <i id="result-icon" class="text-7xl mb-4"></i>
+                <h2 id="result-title" class="text-4xl font-bold mb-2"></h2>
+                <p id="result-subtitle" class="text-gray-600 text-lg mb-6"></p>
+                <div class="bg-indigo-50 p-6 rounded-xl mb-6">
+                    <p class="text-lg">Skor Akhir Anda</p>
+                    <p id="final-score" class="text-6xl font-bold text-indigo-600 my-2">0</p>
+                    <div class="flex justify-center space-x-8 text-gray-700">
+                        <span><i class="fas fa-check text-green-500 mr-2"></i>Benar: <span id="correct-answers">0</span></span>
+                        <span><i class="fas fa-times text-red-500 mr-2"></i>Salah: <span id="wrong-answers">0</span></span>
+                    </div>
+                </div>
+                <div class="flex justify-center space-x-4">
+                    <button id="back-to-dashboard-btn" class="bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition">Kembali ke Dashboard</button>
+                    <button id="review-answers-btn" class="bg-gray-200 text-gray-800 px-6 py-3 rounded-lg hover:bg-gray-300 transition">Lihat Jawaban</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- === MODAL POPUP === -->
+    <div id="modal-container" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+        <!-- Modal Kuis (Admin) -->
+        <div id="quiz-modal" class="hidden bg-white rounded-xl shadow-2xl w-full max-w-2xl p-8">
+            <h2 id="modal-title" class="text-2xl font-bold mb-6">Buat Kuis Baru</h2>
+            <form id="quiz-form">
+                <input type="hidden" id="quiz-id-input">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <input type="text" id="quiz-title-input" placeholder="Judul Kuis" class="w-full px-4 py-2 border rounded-lg" required>
+                    <select id="quiz-subject-input" class="w-full px-4 py-2 border rounded-lg" required></select>
+                </div>
+                 <div class="mb-4">
+                    <select id="quiz-difficulty-input" class="w-full px-4 py-2 border rounded-lg" required>
+                        <option value="mudah">Mudah</option>
+                        <option value="sedang">Sedang</option>
+                        <option value="sulit">Sulit</option>
+                    </select>
+                </div>
+                <div id="questions-editor" class="space-y-4 max-h-64 overflow-y-auto pr-2">
+                    <!-- Question fields will be here -->
+                </div>
+                <button type="button" id="add-question-field-btn" class="mt-4 text-indigo-600 hover:text-indigo-800 font-semibold"><i class="fas fa-plus mr-2"></i>Tambah Pertanyaan</button>
+                <div class="mt-6 flex justify-end space-x-4">
+                    <button type="button" id="cancel-quiz-modal" class="bg-gray-200 px-6 py-2 rounded-lg">Batal</button>
+                    <button type="submit" id="save-quiz-btn" class="bg-indigo-600 text-white px-6 py-2 rounded-lg">Simpan</button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Modal Konfirmasi Hapus -->
+        <div id="delete-confirm-modal" class="hidden bg-white rounded-xl shadow-2xl w-full max-w-sm p-8 text-center">
+            <i class="fas fa-exclamation-triangle text-5xl text-red-500 mb-4"></i>
+            <h2 class="text-xl font-bold mb-2">Anda Yakin?</h2>
+            <p class="text-gray-600 mb-6">Aksi ini tidak dapat dibatalkan. Kuis akan dihapus secara permanen.</p>
+            <div class="flex justify-center space-x-4">
+                <button id="cancel-delete-btn" class="bg-gray-200 px-6 py-2 rounded-lg">Batal</button>
+                <button id="confirm-delete-btn" class="bg-red-500 text-white px-6 py-2 rounded-lg">Hapus</button>
+            </div>
+        </div>
+
+        <!-- Modal Achievement -->
+        <div id="achievement-modal" class="hidden bg-white rounded-xl shadow-2xl w-full max-w-sm p-8 text-center fade-in">
+             <div class="relative">
+                <i class="fas fa-star text-9xl text-amber-300"></i>
+                <i class="fas fa-trophy text-5xl text-amber-500 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></i>
+            </div>
+            <h2 class="text-2xl font-bold mt-4">Pencapaian Diraih!</h2>
+            <p class="text-gray-600 my-2 text-lg">"Penyelesai Kuis"</p>
+            <p class="text-sm text-gray-500 mb-6">Anda telah berhasil menyelesaikan sebuah kuis. Teruslah belajar!</p>
+            <button id="close-achievement-modal" class="bg-indigo-600 text-white px-6 py-2 rounded-lg w-full">Lanjutkan</button>
+        </div>
+        
+        <!-- Modal Leaderboard -->
+        <div id="leaderboard-modal" class="hidden bg-white rounded-xl shadow-2xl w-full max-w-lg p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold"><i class="fas fa-trophy text-amber-400 mr-2"></i>Papan Peringkat</h2>
+                <button id="close-leaderboard-modal" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+            </div>
+            <div id="leaderboard-content" class="space-y-3 max-h-96 overflow-y-auto">
+                <!-- Peringkat akan dimasukkan di sini -->
+            </div>
+        </div>
+
+        <!-- Modal Review Jawaban -->
+        <div id="review-modal" class="hidden bg-white rounded-xl shadow-2xl w-full max-w-4xl p-8">
+             <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Tinjau Jawaban</h2>
+                <button id="close-review-modal" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+            </div>
+            <div id="review-content" class="space-y-6 max-h-[70vh] overflow-y-auto pr-4">
+                <!-- Hasil review akan dimasukkan di sini -->
+            </div>
+        </div>
+    </div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // === DATABASE LOKAL (Simulasi) ===
+    const db = {
+        users: {
+            'admin@elquiz.com': { password: 'admin123', role: 'admin', name: 'Admin Utama' },
+            'siswa1@elquiz.com': { password: 'siswa123', role: 'student', name: 'Budi Santoso' },
+            'siswa2@elquiz.com': { password: 'siswa234', role: 'student', name: 'Citra Lestari' },
+            'siswa3@elquiz.com': { password: 'siswa345', role: 'student', name: 'Doni Firmansyah' },
+        },
+        subjects: [
+            { id: 'informatika', name: 'Informatika', icon: 'fa-laptop-code', theme: 'bg-[url("https://images.unsplash.com/photo-1550751827-4bd374c3f58b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'matematika', name: 'Matematika', icon: 'fa-calculator', theme: 'bg-[url("https://images.unsplash.com/photo-1509228468518-180dd4864904?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'ipa', name: 'IPA', icon: 'fa-flask', theme: 'bg-[url("https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'ips', name: 'IPS', icon: 'fa-landmark', theme: 'bg-[url("https://images.unsplash.com/photo-1590176024322-905398FE2a23?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1074&q=80")]' },
+            { id: 'bahasa_indonesia', name: 'B. Indonesia', icon: 'fa-book', theme: 'bg-[url("https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1074&q=80")]' },
+            { id: 'bahasa_inggris', name: 'B. Inggris', icon: 'fa-globe', theme: 'bg-[url("https://images.unsplash.com/photo-1485633729140-52a192639537?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'pai', name: 'PAI', icon: 'fa-mosque', theme: 'bg-[url("https://images.unsplash.com/photo-1585038089468-f2e3ab47a8a1?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'pjok', name: 'PJOK', icon: 'fa-futbol', theme: 'bg-[url("https://images.unsplash.com/photo-1579952363873-27f3bade9f55?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=735&q=80")]' },
+        ],
+        quizzes: [
+            // Informatika
+            { 
+                id: 'q_informatika_1', 
+                title: 'Konsep Dasar Informatika', 
+                subject: 'informatika', 
+                difficulty: 'mudah',
+                questions: [
+                    { q: "Perangkat keras yang berfungsi sebagai otak komputer disebut...", o: ["Monitor", "Keyboard", "CPU", "Mouse"], a: "CPU" },
+                    { q: "Berikut ini yang termasuk perangkat output adalah...", o: ["Printer", "Scanner", "Keyboard", "Webcam"], a: "Printer" },
+                    { q: "Sistem operasi yang paling populer untuk PC adalah...", o: ["Linux", "macOS", "Windows", "Android"], a: "Windows" },
+                    { q: "Kepanjangan dari RAM adalah...", o: ["Read Only Memory", "Random Access Memory", "Realtime Application Memory", "Random Application Module"], a: "Random Access Memory" },
+                    { q: "LAN adalah singkatan dari...", o: ["Local Area Network", "Large Area Network", "Local Access Node", "Long Area Node"], a: "Local Area Network" },
+                    { q: "Aplikasi browser web yang dikembangkan oleh Google adalah...", o: ["Firefox", "Safari", "Chrome", "Edge"], a: "Chrome" },
+                    { q: "File dengan ekstensi .docx biasanya dibuka dengan aplikasi...", o: ["Microsoft Excel", "Microsoft Word", "Adobe Photoshop", "Notepad"], a: "Microsoft Word" },
+                    { q: "Kombinasi tombol untuk menyalin (copy) teks adalah...", o: ["Ctrl + V", "Ctrl + X", "Ctrl + P", "Ctrl + C"], a: "Ctrl + C" },
+                    { q: "Perangkat yang digunakan untuk menghubungkan komputer ke internet melalui jaringan telepon adalah...", o: ["Router", "Switch", "Modem", "Hub"], a: "Modem" },
+                    { q: "Apa fungsi utama dari Firewall?", o: ["Mempercepat koneksi internet", "Melindungi jaringan dari akses tidak sah", "Menyimpan data sementara", "Membersihkan virus"], a: "Melindungi jaringan dari akses tidak sah" },
+                    { q: "Urutan langkah-langkah logis untuk menyelesaikan masalah disebut...", o: ["Program", "Kode", "Algoritma", "Sintaks"], a: "Algoritma" },
+                    { q: "Diagram yang menggambarkan alur kerja sebuah program adalah...", o: ["Use Case Diagram", "Flowchart", "Class Diagram", "ERD"], a: "Flowchart" },
+                    { q: "Dalam flowchart, simbol belah ketupat (diamond) digunakan untuk...", o: ["Input/Output", "Proses", "Keputusan (Decision)", "Terminator"], a: "Keputusan (Decision)" },
+                    { q: "Tipe data yang hanya memiliki dua nilai, yaitu true atau false, adalah...", o: ["Integer", "String", "Float", "Boolean"], a: "Boolean" },
+                    { q: "Sistem bilangan yang hanya menggunakan angka 0 dan 1 adalah...", o: ["Desimal", "Oktal", "Heksadesimal", "Biner"], a: "Biner" },
+                    { q: "Bilangan biner 1011 jika dikonversi ke desimal menjadi...", o: ["9", "10", "11", "13"], a: "11" },
+                    { q: "Gerbang logika yang akan menghasilkan output 1 hanya jika kedua inputnya bernilai 1 adalah...", o: ["OR", "NOT", "AND", "XOR"], a: "AND" },
+                    { q: "Aplikasi untuk membuat presentasi adalah...", o: ["MS Word", "MS Excel", "MS PowerPoint", "MS Access"], a: "MS PowerPoint" },
+                    { q: "Topologi jaringan di mana semua komputer terhubung ke sebuah hub atau switch pusat disebut...", o: ["Bus", "Ring", "Star", "Mesh"], a: "Star" },
+                    { q: "1 Gigabyte (GB) setara dengan...", o: ["1024 Byte", "1024 Kilobyte", "1024 Megabyte", "1000 Byte"], a: "1024 Megabyte" },
+                    { q: "Perangkat lunak berbahaya yang dapat merusak sistem komputer disebut...", o: ["Antivirus", "Malware", "Freeware", "Software"], a: "Malware" },
+                    { q: "Proses mengubah kode sumber menjadi bahasa mesin disebut...", o: ["Debugging", "Kompilasi", "Interpretasi", "Eksekusi"], a: "Kompilasi" },
+                    { q: "HTML adalah singkatan dari...", o: ["Hyper Text Markup Language", "High Tech Modern Language", "Hyperlink and Text Markup Language", "Home Tool Markup Language"], a: "Hyper Text Markup Language" },
+                    { q: "URL adalah singkatan dari...", o: ["Universal Resource Locator", "Uniform Resource Locator", "Universal Resource Link", "Uniform Resource Link"], a: "Uniform Resource Locator" },
+                    { q: "Siapakah penemu World Wide Web (WWW)?", o: ["Bill Gates", "Steve Jobs", "Tim Berners-Lee", "Mark Zuckerberg"], a: "Tim Berners-Lee" }
+                ]
+            },
+            // Matematika
+            {
+                id: 'q_matematika_1',
+                title: 'Aljabar dan Trigonometri Dasar',
+                subject: 'matematika',
+                difficulty: 'sedang',
+                questions: [
+                    { q: "Bentuk sederhana dari (2^3)^2 adalah...", o: ["2^5", "2^6", "2^8", "2^9"], a: "2^6" },
+                    { q: "Jika 2x + 5 = 11, maka nilai x adalah...", o: ["2", "3", "4", "5"], a: "3" },
+                    { q: "Akar-akar dari persamaan kuadrat x^2 - 5x + 6 = 0 adalah...", o: ["2 dan 3", "1 dan 6", "-2 dan -3", "-1 dan -6"], a: "2 dan 3" },
+                    { q: "Nilai dari log_2(8) adalah...", o: ["2", "3", "4", "16"], a: "3" },
+                    { q: "Dalam sebuah barisan aritmetika, suku pertama adalah 3 dan bedanya adalah 4. Suku ke-5 adalah...", o: ["15", "19", "23", "27"], a: "19" },
+                    { q: "Pada segitiga siku-siku ABC dengan siku-siku di B, jika sin(A) = 3/5, maka cos(A) adalah...", o: ["3/4", "4/5", "5/3", "4/3"], a: "4/5" },
+                    { q: "Nilai dari sin(30°) adalah...", o: ["1", "1/2", "√3/2", "√2/2"], a: "1/2" },
+                    { q: "Himpunan penyelesaian dari pertidaksamaan 3x - 2 > 7 adalah...", o: ["x > 3", "x < 3", "x > 5/3", "x < 5/3"], a: "x > 3" },
+                    { q: "Gradien garis yang melalui titik (2,1) dan (4,5) adalah...", o: ["1", "2", "3", "4"], a: "2" },
+                    { q: "Harga 3 buku dan 2 pensil adalah Rp 11.500. Jika harga 1 buku Rp 2.500, maka harga 1 pensil adalah...", o: ["Rp 1.500", "Rp 2.000", "Rp 2.500", "Rp 3.000"], a: "Rp 2.000" },
+                    { q: "Bentuk sederhana dari √75 adalah...", o: ["3√5", "5√3", "25√3", "3√25"], a: "5√3" },
+                    { q: "Jika f(x) = 2x + 1, maka f(3) adalah...", o: ["5", "6", "7", "8"], a: "7" },
+                    { q: "Jumlah sudut dalam sebuah segitiga adalah...", o: ["90°", "180°", "270°", "360°"], a: "180°" },
+                    { q: "Nilai dari 5! (5 faktorial) adalah...", o: ["24", "60", "120", "720"], a: "120" },
+                    { q: "Dalam barisan geometri, suku pertama 2 dan rasio 3. Suku ke-4 adalah...", o: ["18", "27", "54", "81"], a: "54" },
+                    { q: "Keliling lingkaran dengan jari-jari 7 cm adalah... (π = 22/7)", o: ["22 cm", "44 cm", "154 cm", "88 cm"], a: "44 cm" },
+                    { q: "Jika suatu himpunan A = {a, b, c}, maka banyaknya himpunan bagian dari A adalah...", o: ["3", "6", "8", "9"], a: "8" },
+                    { q: "Nilai dari tan(45°) adalah...", o: ["0", "1/2", "1", "√3"], a: "1" },
+                    { q: "Sumbu simetri dari fungsi kuadrat y = x^2 - 4x + 3 adalah...", o: ["x = 1", "x = 2", "x = 3", "x = 4"], a: "x = 2" },
+                    { q: "Peluang munculnya mata dadu ganjil pada pelemparan sebuah dadu adalah...", o: ["1/6", "1/3", "1/2", "2/3"], a: "1/2" },
+                    { q: "Hasil dari (x+2)(x+3) adalah...", o: ["x^2+5x+6", "x^2+6x+5", "x^2+2x+3", "x^2+6"], a: "x^2+5x+6" },
+                    { q: "Relasi dari himpunan A ke B yang memasangkan setiap anggota A dengan tepat satu anggota B disebut...", o: ["Relasi", "Fungsi", "Korespondensi", "Domain"], a: "Fungsi" },
+                    { q: "Nilai diskriminan dari persamaan kuadrat 2x^2 - 3x + 1 = 0 adalah...", o: ["1", "5", "17", "-7"], a: "1" },
+                    { q: "Sudut 90° sama dengan ... radian.", o: ["π", "π/2", "π/3", "π/4"], a: "π/2" },
+                    { q: "Nilai mutlak dari |-5| adalah...", o: ["-5", "5", "0", "1/5"], a: "5" }
+                ]
+            },
+            // IPA
+            {
+                id: 'q_ipa_1',
+                title: 'Dasar-dasar Sains',
+                subject: 'ipa',
+                difficulty: 'mudah',
+                questions: [
+                    { q: "Satuan SI untuk besaran panjang adalah...", o: ["Kilogram", "Detik", "Meter", "Celcius"], a: "Meter" },
+                    { q: "Partikel terkecil penyusun materi yang tidak dapat dibagi lagi secara kimia biasa disebut...", o: ["Molekul", "Atom", "Ion", "Senyawa"], a: "Atom" },
+                    { q: "Proses perubahan wujud dari cair menjadi gas disebut...", o: ["Mencair", "Membeku", "Menguap", "Menyublim"], a: "Menguap" },
+                    { q: "Makhluk hidup yang dapat membuat makanannya sendiri disebut...", o: ["Heterotrof", "Autotrof", "Dekomposer", "Konsumen"], a: "Autotrof" },
+                    { q: "Gaya yang arahnya selalu menuju pusat bumi disebut...", o: ["Gaya gesek", "Gaya magnet", "Gaya gravitasi", "Gaya normal"], a: "Gaya gravitasi" },
+                    { q: "Bagian sel yang berfungsi sebagai pusat pengendali seluruh aktivitas sel adalah...", o: ["Membran sel", "Sitoplasma", "Nukleus (inti sel)", "Mitokondria"], a: "Nukleus (inti sel)" },
+                    { q: "Unsur kimia dengan simbol O adalah...", o: ["Oksigen", "Osmium", "Emas (Aurum)", "Hidrogen"], a: "Oksigen" },
+                    { q: "Perpindahan kalor melalui zat perantara tanpa disertai perpindahan partikel zat tersebut disebut...", o: ["Konduksi", "Konveksi", "Radiasi", "Isolasi"], a: "Konduksi" },
+                    { q: "Ilmu yang mempelajari tentang makhluk hidup dan lingkungannya disebut...", o: ["Kimia", "Fisika", "Biologi", "Geologi"], a: "Biologi" },
+                    { q: "Planet yang dikenal sebagai 'Planet Merah' adalah...", o: ["Venus", "Mars", "Jupiter", "Saturnus"], a: "Mars" },
+                    { q: "Alat untuk mengukur kecepatan kendaraan adalah...", o: ["Termometer", "Barometer", "Speedometer", "Amperemeter"], a: "Speedometer" },
+                    { q: "Zat yang diperlukan tumbuhan untuk proses fotosintesis selain air dan cahaya matahari adalah...", o: ["Oksigen", "Nitrogen", "Karbondioksida", "Hidrogen"], a: "Karbondioksida" },
+                    { q: "Hukum I Newton dikenal juga sebagai hukum...", o: ["Aksi-Reaksi", "Gravitasi", "Kelembaman (Inersia)", "Kekekalan Energi"], a: "Kelembaman (Inersia)" },
+                    { q: "Larutan yang memiliki pH kurang dari 7 bersifat...", o: ["Asam", "Basa", "Netral", "Garam"], a: "Asam" },
+                    { q: "Jaringan pada tumbuhan yang berfungsi mengangkut air dan mineral dari akar ke daun adalah...", o: ["Floem", "Xilem", "Epidermis", "Parenkim"], a: "Xilem" },
+                    { q: "Bunyi tidak dapat merambat melalui...", o: ["Zat padat", "Zat cair", "Gas", "Ruang hampa"], a: "Ruang hampa" },
+                    { q: "Nomor atom suatu unsur menunjukkan jumlah...", o: ["Proton", "Neutron", "Elektron", "Nukleon"], a: "Proton" },
+                    { q: "Tingkatan takson tertinggi dalam klasifikasi makhluk hidup adalah...", o: ["Kingdom (Kerajaan)", "Filum", "Kelas", "Spesies"], a: "Kingdom (Kerajaan)" },
+                    { q: "Perubahan kecepatan setiap satuan waktu disebut...", o: ["Kecepatan", "Jarak", "Perpindahan", "Percepatan"], a: "Percepatan" },
+                    { q: "Campuran homogen antara dua zat atau lebih disebut...", o: ["Suspensi", "Koloid", "Larutan", "Senyawa"], a: "Larutan" },
+                    { q: "Virus dapat dianggap sebagai makhluk hidup karena memiliki kemampuan...", o: ["Bernapas", "Bergerak", "Bereproduksi", "Makan"], a: "Bereproduksi" },
+                    { q: "Benda yang dapat ditarik kuat oleh magnet disebut benda...", o: ["Diamagnetik", "Paramagnetik", "Feromagnetik", "Non-magnetik"], a: "Feromagnetik" },
+                    { q: "Ikatan kimia yang terjadi karena serah terima elektron disebut ikatan...", o: ["Kovalen", "Ion", "Hidrogen", "Logam"], a: "Ion" },
+                    { q: "Enzim yang terdapat dalam air liur yang berfungsi mengubah amilum menjadi glukosa adalah...", o: ["Pepsin", "Tripsin", "Lipase", "Ptialin (Amilase)"], a: "Ptialin (Amilase)" },
+                    { q: "Energi yang tersimpan dalam suatu benda karena kedudukannya disebut energi...", o: ["Kinetik", "Potensial", "Mekanik", "Kimia"], a: "Potensial" }
+                ]
+            },
+            // IPS
+            {
+                id: 'q_ips_1',
+                title: 'Pengantar Ilmu Sosial',
+                subject: 'ips',
+                difficulty: 'sedang',
+                questions: [
+                    { q: "Manusia purba jenis Pithecanthropus erectus ditemukan oleh Eugene Dubois di daerah...", o: ["Sangiran", "Trinil", "Wajak", "Flores"], a: "Trinil" },
+                    { q: "Kerajaan Hindu tertua di Indonesia adalah...", o: ["Tarumanegara", "Sriwijaya", "Majapahit", "Kutai"], a: "Kutai" },
+                    { q: "Ilmu yang mempelajari tentang peta disebut...", o: ["Geologi", "Kartografi", "Geografi", "Demografi"], a: "Kartografi" },
+                    { q: "Garis khayal yang melintang di permukaan bumi sejajar dengan khatulistiwa disebut...", o: ["Garis Bujur", "Garis Lintang", "Garis Meridian", "Garis Ekuator"], a: "Garis Lintang" },
+                    { q: "Masalah pokok ekonomi modern adalah...", o: ["Apa, bagaimana, dan untuk siapa barang diproduksi", "Produksi, distribusi, dan konsumsi", "Kebutuhan dan keinginan", "Penawaran dan permintaan"], a: "Apa, bagaimana, dan untuk siapa barang diproduksi" },
+                    { q: "Kegiatan mengurangi atau menghabiskan nilai guna suatu barang atau jasa disebut...", o: ["Produksi", "Distribusi", "Konsumsi", "Investasi"], a: "Konsumsi" },
+                    { q: "Interaksi sosial yang mengarah pada persatuan disebut proses sosial...", o: ["Asosiatif", "Disosiatif", "Akomodasi", "Kontravensi"], a: "Asosiatif" },
+                    { q: "Candi Borobudur merupakan peninggalan dari kerajaan...", o: ["Mataram Kuno (Dinasti Syailendra)", "Majapahit", "Sriwijaya", "Singasari"], a: "Mataram Kuno (Dinasti Syailendra)" },
+                    { q: "Letak Indonesia secara astronomis adalah...", o: ["6°LU - 11°LS dan 95°BT - 141°BT", "6°LU - 11°LU dan 95°BT - 141°BT", "6°LS - 11°LS dan 95°BT - 141°BT", "6°LS - 11°LU dan 95°BB - 141°BT"], a: "6°LU - 11°LS dan 95°BT - 141°BT" },
+                    { q: "Jika permintaan meningkat sedangkan penawaran tetap, maka harga akan cenderung...", o: ["Naik", "Turun", "Tetap", "Stabil"], a: "Naik" },
+                    { q: "Sumpah Palapa yang terkenal diucapkan oleh...", o: ["Hayam Wuruk", "Gajah Mada", "Raden Wijaya", "Ken Arok"], a: "Gajah Mada" },
+                    { q: "Pembagian waktu di Indonesia menjadi WIB, WITA, dan WIT didasarkan pada...", o: ["Garis Lintang", "Garis Bujur", "Letak Geologis", "Bentuk Kepulauan"], a: "Garis Bujur" },
+                    { q: "Kebutuhan manusia yang tidak terbatas dihadapkan pada alat pemuas yang terbatas akan menimbulkan...", o: ["Kelangkaan", "Kemakmuran", "Kesejahteraan", "Kesenjangan"], a: "Kelangkaan" },
+                    { q: "Proses masuknya kebudayaan Hindu-Buddha ke Indonesia dibawa oleh kaum pedagang. Teori ini disebut teori...", o: ["Brahmana", "Ksatria", "Waisya", "Arus Balik"], a: "Waisya" },
+                    { q: "Lembaga sosial terkecil dalam masyarakat adalah...", o: ["Sekolah", "Keluarga", "Negara", "RT/RW"], a: "Keluarga" },
+                    { q: "Skala peta 1:100.000 berarti setiap 1 cm di peta sama dengan ... di lapangan.", o: ["1 km", "10 km", "100 m", "100 km"], a: "1 km" },
+                    { q: "Sistem ekonomi di mana pemerintah memiliki peran dominan disebut sistem ekonomi...", o: ["Pasar", "Tradisional", "Komando", "Campuran"], a: "Komando" },
+                    { q: "Nilai dan norma yang berlaku dalam masyarakat berfungsi untuk...", o: ["Menciptakan kekacauan", "Mengatur perilaku individu", "Menambah masalah", "Menghambat kemajuan"], a: "Mengatur perilaku individu" },
+                    { q: "Peristiwa Rengasdengklok terjadi dengan tujuan...", o: ["Menyusun teks proklamasi", "Mengamankan Soekarno-Hatta dari pengaruh Jepang", "Melawan tentara sekutu", "Mengadakan rapat PPKI"], a: "Mengamankan Soekarno-Hatta dari pengaruh Jepang" },
+                    { q: "Benua terluas di dunia adalah...", o: ["Afrika", "Amerika", "Eropa", "Asia"], a: "Asia" },
+                    { q: "Uang yang digunakan sebagai alat tukar yang sah disebut...", o: ["Uang Giral", "Uang Kuasi", "Uang Kartal", "Cek"], a: "Uang Kartal" },
+                    { q: "Perubahan sosial yang berlangsung secara cepat dan mendasar disebut...", o: ["Evolusi", "Revolusi", "Modernisasi", "Globalisasi"], a: "Revolusi" },
+                    { q: "Samudera yang memisahkan benua Asia dan Australia dengan benua Amerika adalah...", o: ["Atlantik", "Hindia", "Pasifik", "Arktik"], a: "Pasifik" },
+                    { q: "VOC (Vereenigde Oostindische Compagnie) adalah kongsi dagang milik...", o: ["Inggris", "Portugis", "Spanyol", "Belanda"], a: "Belanda" },
+                    { q: "Ilmu yang mempelajari tentang kependudukan disebut...", o: ["Sosiologi", "Ekonomi", "Geografi", "Demografi"], a: "Demografi" }
+                ]
+            },
+            // Bahasa Indonesia
+            {
+                id: 'q_bind_1',
+                title: 'Kaidah Bahasa dan Sastra',
+                subject: 'bahasa_indonesia',
+                difficulty: 'mudah',
+                questions: [
+                    { q: "Teks yang bertujuan untuk menjelaskan suatu proses atau fenomena secara ilmiah disebut teks...", o: ["Deskripsi", "Narasi", "Eksposisi", "Eksplanasi"], a: "Eksplanasi" },
+                    { q: "Berikut ini yang termasuk kata baku adalah...", o: ["Nasehat", "Apotik", "Analisis", "Resiko"], a: "Analisis" },
+                    { q: "Unsur intrinsik cerpen yang berkaitan dengan tempat, waktu, dan suasana cerita adalah...", o: ["Tema", "Alur", "Latar", "Amanat"], a: "Latar" },
+                    { q: "Kalimat yang gagasan utamanya terletak di awal paragraf disebut paragraf...", o: ["Induktif", "Deduktif", "Campuran", "Naratif"], a: "Deduktif" },
+                    { q: "Penggunaan tanda titik (.) yang benar terdapat pada kalimat...", o: ["Saya membeli buku, pensil. dan penghapus", "Yth. Bapak Kepala Sekolah", "Dia lahir pada 25 Des. 1990", "A.N.T.A.R.A adalah kantor berita"], a: "Yth. Bapak Kepala Sekolah" },
+                    { q: "Imbuhan 'me-' pada kata 'menulis' akan luluh jika bertemu dengan kata dasar yang berawalan huruf...", o: ["b", "l", "t", "d"], a: "t" },
+                    { q: "Cerita singkat yang mengandung unsur lucu dan bertujuan untuk mengkritik disebut...", o: ["Cerpen", "Hikayat", "Anekdot", "Fabel"], a: "Anekdot" },
+                    { q: "Makna ungkapan 'kambing hitam' adalah...", o: ["Orang yang lemah", "Orang yang menjadi korban kesalahan orang lain", "Hewan ternak", "Orang yang suka mengadu domba"], a: "Orang yang menjadi korban kesalahan orang lain" },
+                    { q: "'Bunga desa itu kini telah menjadi istri seorang pengusaha.' Majas yang digunakan adalah...", o: ["Metafora", "Personifikasi", "Hiperbola", "Ironi"], a: "Metafora" },
+                    { q: "Sinonim dari kata 'pandai' adalah...", o: ["Bodoh", "Malas", "Cerdas", "Rajin"], a: "Cerdas" },
+                    { q: "Kalimat berikut yang merupakan kalimat perintah adalah...", o: ["Apakah kamu sudah makan?", "Saya sedang membaca buku.", "Tolong ambilkan gelas itu!", "Wah, pemandangan yang indah!"], a: "Tolong ambilkan gelas itu!" },
+                    { q: "Penulisan judul yang benar adalah...", o: ["Dari Ave Maria ke Jalan Lain ke Roma", "Dari ave maria ke jalan lain ke roma", "Dari Ave maria ke Jalan lain ke roma", "Dari Ave Maria ke Jalan Lain Ke Roma"], a: "Dari Ave Maria ke Jalan Lain ke Roma" },
+                    { q: "Kata yang menghubungkan dua klausa atau lebih disebut...", o: ["Preposisi", "Konjungsi", "Adverbia", "Verba"], a: "Konjungsi" },
+                    { q: "Antonim dari kata 'datang' adalah...", o: ["Tiba", "Masuk", "Pergi", "Hadir"], a: "Pergi" },
+                    { q: "Teks yang isinya melaporkan hasil pengamatan atau penelitian secara objektif adalah...", o: ["Teks Prosedur", "Teks Laporan Hasil Observasi", "Teks Negosiasi", "Teks Biografi"], a: "Teks Laporan Hasil Observasi" },
+                    { q: "Struktur teks negosiasi adalah...", o: ["Orientasi, pengajuan, penawaran, persetujuan", "Tesis, argumentasi, penegasan ulang", "Abstraksi, orientasi, krisis, reaksi, koda", "Tujuan, langkah-langkah"], a: "Orientasi, pengajuan, penawaran, persetujuan" },
+                    { q: "Puisi lama yang setiap baitnya terdiri dari empat baris, bersajak a-b-a-b adalah...", o: ["Pantun", "Syair", "Gurindam", "Mantra"], a: "Syair" },
+                    { q: "Kata 'ia', 'dia', 'beliau' merupakan kata ganti orang...", o: ["Pertama tunggal", "Kedua tunggal", "Ketiga tunggal", "Pertama jamak"], a: "Ketiga tunggal" },
+                    { q: "Ide pokok atau gagasan utama yang mendasari sebuah cerita disebut...", o: ["Alur", "Amanat", "Penokohan", "Tema"], a: "Tema" },
+                    { q: "Penggunaan huruf kapital yang salah terdapat pada kalimat...", o: ["Dia berasal dari Suku Jawa.", "Saya membaca majalah Bobo.", "Besok adalah hari Senin.", "Selamat pagi, bu Guru."], a: "Selamat pagi, bu Guru." },
+                    { q: "Kalimat efektif adalah kalimat yang...", o: ["Panjang dan berbelit-belit", "Singkat dan jelas maknanya", "Menggunakan banyak kata asing", "Memiliki banyak anak kalimat"], a: "Singkat dan jelas maknanya" },
+                    { q: "Hikayat adalah karya sastra lama Melayu yang berbentuk...", o: ["Puisi", "Prosa", "Drama", "Pantun"], a: "Prosa" },
+                    { q: "Bagian surat resmi yang berisi salam pembuka adalah...", o: ["Kop surat", "Isi surat", "Alinea pembuka", "Penutup surat"], a: "Alinea pembuka" },
+                    { q: "Makna imbuhan 'pe-an' pada kata 'pendidikan' adalah...", o: ["Tempat", "Proses", "Alat", "Hasil"], a: "Proses" },
+                    { q: "Rangkaian peristiwa dalam sebuah cerita disebut...", o: ["Latar", "Tema", "Amanat", "Alur"], a: "Alur" }
+                ]
+            },
+            // Bahasa Inggris
+            {
+                id: 'q_bing_1',
+                title: 'Basic English Grammar & Text',
+                subject: 'bahasa_inggris',
+                difficulty: 'mudah',
+                questions: [
+                    { q: "She ___ a book every night.", o: ["read", "reads", "is reading", "are reading"], a: "reads" },
+                    { q: "They are students. ___ classroom is very clean.", o: ["They", "Them", "Their", "Theirs"], a: "Their" },
+                    { q: "I bought a new phone yesterday. 'Yesterday' indicates that the sentence is in...", o: ["Simple Present Tense", "Simple Past Tense", "Present Continuous Tense", "Future Tense"], a: "Simple Past Tense" },
+                    { q: "A: What is your name? B: ...", o: ["My name is Budi.", "I am fine, thank you.", "I live in Jakarta.", "I am 16 years old."], a: "My name is Budi." },
+                    { q: "The opposite of 'beautiful' is...", o: ["Nice", "Pretty", "Ugly", "Good"], a: "Ugly" },
+                    { q: "A place where we can borrow books is a...", o: ["Hospital", "Library", "Post office", "Bank"], a: "Library" },
+                    { q: "We will ___ to the beach tomorrow.", o: ["go", "goes", "went", "going"], a: "go" },
+                    { q: "My mother is a ___. She teaches in a school.", o: ["Doctor", "Nurse", "Teacher", "Chef"], a: "Teacher" },
+                    { q: "There are seven ___ in a week.", o: ["months", "years", "hours", "days"], a: "days" },
+                    { q: "I have a pet. It is a cat. ___ name is Pussy.", o: ["Its", "It's", "It", "His"], a: "Its" },
+                    { q: "Which one is NOT a fruit?", o: ["Apple", "Banana", "Carrot", "Orange"], a: "Carrot" },
+                    { q: "Look! The baby ___.", o: ["sleeps", "is sleeping", "slept", "will sleep"], a: "is sleeping" },
+                    { q: "The book is ___ the table.", o: ["in", "on", "at", "under"], a: "on" },
+                    { q: "Can you help me? The correct response is...", o: ["No, I can't.", "Yes, of course.", "I don't know.", "All are correct"], a: "All are correct" },
+                    { q: "A text that describes a particular person, place, or thing is called...", o: ["Narrative text", "Recount text", "Descriptive text", "Procedure text"], a: "Descriptive text" },
+                    { q: "The plural form of 'child' is...", o: ["childs", "childes", "children", "childrens"], a: "children" },
+                    { q: "What time is it? It is 10:30. We can say...", o: ["Ten thirty", "Half past ten", "A and B are correct", "A and B are incorrect"], a: "A and B are correct" },
+                    { q: "My hobby is ___. I love making pictures with pencils.", o: ["singing", "dancing", "drawing", "swimming"], a: "drawing" },
+                    { q: "The comparative degree of 'good' is...", o: ["gooder", "goodest", "better", "best"], a: "better" },
+                    { q: "I am thirsty. I need some...", o: ["food", "water", "sleep", "money"], a: "water" },
+                    { q: "A person who flies an airplane is a...", o: ["Driver", "Sailor", "Pilot", "Captain"], a: "Pilot" },
+                    { q: "This is my brother. ___ name is Doni.", o: ["Her", "His", "Its", "Their"], a: "His" },
+                    { q: "The day after Monday is...", o: ["Sunday", "Tuesday", "Wednesday", "Friday"], a: "Tuesday" },
+                    { q: "Elephants are ___ than mice.", o: ["small", "smaller", "big", "bigger"], a: "bigger" },
+                    { q: "The capital city of Indonesia is...", o: ["Bandung", "Surabaya", "Medan", "Jakarta"], a: "Jakarta" }
+                ]
+            },
+            // PAI
+            {
+                id: 'q_pai_1',
+                title: 'Dasar-dasar Akidah dan Akhlak',
+                subject: 'pai',
+                difficulty: 'mudah',
+                questions: [
+                    { q: "Rukun Iman yang pertama adalah iman kepada...", o: ["Malaikat", "Kitab", "Allah", "Rasul"], a: "Allah" },
+                    { q: "Kitab suci yang diturunkan kepada Nabi Muhammad SAW adalah...", o: ["Taurat", "Zabur", "Injil", "Al-Qur'an"], a: "Al-Qur'an" },
+                    { q: "Sifat wajib bagi Allah yang berarti Maha Melihat adalah...", o: ["Sama'", "Basar", "Kalam", "Qudrat"], a: "Basar" },
+                    { q: "Malaikat yang bertugas mencatat amal baik manusia adalah...", o: ["Jibril", "Mikail", "Raqib", "Atid"], a: "Raqib" },
+                    { q: "Shalat lima waktu yang dikerjakan pada saat matahari terbenam adalah shalat...", o: ["Subuh", "Dzuhur", "Ashar", "Maghrib"], a: "Maghrib" },
+                    { q: "Puasa pada bulan Ramadhan hukumnya...", o: ["Sunnah", "Wajib", "Mubah", "Haram"], a: "Wajib" },
+                    { q: "Menahan diri dari hawa nafsu, amarah, dan perkataan kotor disebut...", o: ["Jujur", "Sabar", "Adil", "Ikhlas"], a: "Sabar" },
+                    { q: "Nabi yang mendapat gelar 'Ulul Azmi' karena kesabarannya yang luar biasa antara lain adalah...", o: ["Nabi Adam AS", "Nabi Nuh AS", "Nabi Yusuf AS", "Nabi Sulaiman AS"], a: "Nabi Nuh AS" },
+                    { q: "Tempat pertama kali wahyu diturunkan kepada Nabi Muhammad SAW adalah di...", o: ["Gua Tsur", "Gua Hira", "Jabal Rahmah", "Masjidil Haram"], a: "Gua Hira" },
+                    { q: "Asmaul Husna 'Ar-Rahman' memiliki arti...", o: ["Maha Pengasih", "Maha Penyayang", "Maha Raja", "Maha Suci"], a: "Maha Pengasih" },
+                    { q: "Perilaku menyekutukan Allah SWT dengan sesuatu yang lain disebut...", o: ["Riya'", "Syirik", "Kufur", "Fasiq"], a: "Syirik" },
+                    { q: "Kewajiban menutupi aurat bagi perempuan muslimah adalah seluruh tubuh kecuali...", o: ["Wajah dan telapak tangan", "Kepala dan kaki", "Tangan dan kaki", "Wajah dan rambut"], a: "Wajah dan telapak tangan" },
+                    { q: "Hari akhir atau hari kiamat pasti akan terjadi. Ini adalah keyakinan yang termasuk dalam rukun...", o: ["Islam", "Iman", "Ihsan", "Amal"], a: "Iman" },
+                    { q: "Nabi terakhir yang diutus oleh Allah SWT adalah...", o: ["Nabi Isa AS", "Nabi Musa AS", "Nabi Ibrahim AS", "Nabi Muhammad SAW"], a: "Nabi Muhammad SAW" },
+                    { q: "Mengeluarkan sebagian harta yang dimiliki untuk diberikan kepada yang berhak menerimanya disebut...", o: ["Haji", "Puasa", "Shalat", "Zakat"], a: "Zakat" },
+                    { q: "Sikap rendah hati dan tidak sombong disebut...", o: ["Tawadhu'", "Qana'ah", "Istiqamah", "Tasamuh"], a: "Tawadhu'" },
+                    { q: "Surat pertama dalam Al-Qur'an adalah...", o: ["Al-Baqarah", "An-Nas", "Al-Ikhlas", "Al-Fatihah"], a: "Al-Fatihah" },
+                    { q: "Perkataan, perbuatan, dan ketetapan Nabi Muhammad SAW disebut...", o: ["Al-Qur'an", "Hadits", "Ijma'", "Qiyas"], a: "Hadits" },
+                    { q: "Berbicara sesuai dengan kenyataan adalah pengertian dari sifat...", o: ["Amanah", "Jujur (Shiddiq)", "Tabligh", "Fathanah"], a: "Jujur (Shiddiq)" },
+                    { q: "Meyakini dalam hati, mengucapkan dengan lisan, dan mengamalkan dengan perbuatan adalah definisi dari...", o: ["Islam", "Iman", "Ihsan", "Taqwa"], a: "Iman" },
+                    { q: "Thaharah artinya...", o: ["Shalat", "Puasa", "Bersuci", "Wudhu"], a: "Bersuci" },
+                    { q: "Peristiwa perjalanan Nabi Muhammad SAW dari Masjidil Haram ke Masjidil Aqsa lalu ke Sidratul Muntaha disebut...", o: ["Hijrah", "Fathu Makkah", "Isra' Mi'raj", "Nuzulul Qur'an"], a: "Isra' Mi'raj" },
+                    { q: "Sifat mustahil bagi Allah yang artinya rusak atau binasa adalah...", o: ["Fana", "Jahlun", "Mautun", "Ajzun"], a: "Fana" },
+                    { q: "Orang yang berhak menerima zakat disebut...", o: ["Muzakki", "Mustahik", "Amil", "Gharim"], a: "Mustahik" },
+                    { q: "Menghormati dan mematuhi perintah kedua orang tua disebut...", o: ["Silaturahmi", "Birrul Walidain", "Tasamuh", "Ukhuwah"], a: "Birrul Walidain" }
+                ]
+            },
+            // PJOK
+            {
+                id: 'q_pjok_1',
+                title: 'Olahraga dan Kesehatan Jasmani',
+                subject: 'pjok',
+                difficulty: 'mudah',
+                questions: [
+                    { q: "Induk organisasi sepak bola dunia adalah...", o: ["FIBA", "FIFA", "PBVSI", "PSSI"], a: "FIFA" },
+                    { q: "Jumlah pemain dalam satu tim sepak bola yang berada di lapangan adalah...", o: ["9 orang", "10 orang", "11 orang", "12 orang"], a: "11 orang" },
+                    { q: "Teknik menghentikan bola dalam permainan sepak bola disebut...", o: ["Dribbling", "Shooting", "Passing", "Controlling"], a: "Controlling" },
+                    { q: "Servis dalam permainan bola voli yang dilakukan dengan melompat disebut...", o: ["Servis bawah", "Servis atas", "Jump service", "Floating service"], a: "Jump service" },
+                    { q: "Pukulan keras dan menukik dalam permainan bulu tangkis disebut...", o: ["Lob", "Smash", "Dropshot", "Netting"], a: "Smash" },
+                    { q: "Start yang digunakan untuk lari jarak pendek (sprint) adalah...", o: ["Start berdiri", "Start melayang", "Start jongkok", "Start bebas"], a: "Start jongkok" },
+                    { q: "Senam yang diiringi oleh musik atau irama disebut senam...", o: ["Lantai", "Artistik", "Irama", "Kebugaran"], a: "Irama" },
+                    { q: "Kemampuan tubuh untuk melakukan aktivitas dalam waktu lama tanpa mengalami kelelahan yang berarti disebut...", o: ["Kekuatan", "Kecepatan", "Kelenturan", "Daya tahan"], a: "Daya tahan" },
+                    { q: "Berikut ini yang termasuk dalam cabang olahraga atletik adalah...", o: ["Renang", "Senam", "Lari", "Basket"], a: "Lari" },
+                    { q: "Posisi awal badan saat akan melakukan guling depan (roll depan) adalah...", o: ["Berdiri tegak", "Jongkok", "Terlentang", "Duduk"], a: "Jongkok" },
+                    { q: "P3K adalah singkatan dari...", o: ["Pertolongan Pertama Pada Kecelakaan", "Perawatan Pertama Pada Korban", "Penyelamatan Pertama Korban Kecelakaan", "Program Pertolongan Korban Kecelakaan"], a: "Pertolongan Pertama Pada Kecelakaan" },
+                    { q: "Makanan yang mengandung karbohidrat berfungsi sebagai sumber...", o: ["Tenaga", "Pembangun", "Pengatur", "Vitamin"], a: "Tenaga" },
+                    { q: "Sikap lilin merupakan salah satu gerakan dalam...", o: ["Senam irama", "Senam lantai", "Lompat jauh", "Tolak peluru"], a: "Senam lantai" },
+                    { q: "Jumlah pemain dalam satu tim bola basket adalah...", o: ["5 orang", "6 orang", "7 orang", "11 orang"], a: "5 orang" },
+                    { q: "Istilah 'forehand' dan 'backhand' terdapat dalam olahraga...", o: ["Sepak bola", "Voli", "Tenis meja", "Basket"], a: "Tenis meja" },
+                    { q: "Lama waktu normal dalam satu pertandingan sepak bola adalah...", o: ["2 x 30 menit", "2 x 40 menit", "2 x 45 menit", "2 x 50 menit"], a: "2 x 45 menit" },
+                    { q: "Untuk melatih kekuatan otot lengan, kita dapat melakukan latihan...", o: ["Sit-up", "Back-up", "Push-up", "Squat jump"], a: "Push-up" },
+                    { q: "Gaya renang yang gerakannya menyerupai katak berenang adalah gaya...", o: ["Bebas", "Dada", "Punggung", "Kupu-kupu"], a: "Dada" },
+                    { q: "Passing yang dilakukan dengan dua tangan dari atas kepala dalam bola basket disebut...", o: ["Chest pass", "Bounce pass", "Overhead pass", "Baseball pass"], a: "Overhead pass" },
+                    { q: "Penyakit yang disebabkan oleh virus HIV dan menyerang sistem kekebalan tubuh adalah...", o: ["TBC", "Hepatitis", "AIDS", "Demam berdarah"], a: "AIDS" },
+                    { q: "Istilah 'deuce' dalam permainan bola voli terjadi jika kedudukan angka...", o: ["20-20", "23-23", "24-24", "25-25"], a: "24-24" },
+                    { q: "Nomor lari jarak jauh dalam atletik adalah...", o: ["100 m", "200 m", "400 m", "Maraton"], a: "Maraton" },
+                    { q: "Pemanasan sebelum berolahraga bertujuan untuk...", o: ["Mendinginkan tubuh", "Menghindari cedera", "Menambah beban latihan", "Meningkatkan nafsu makan"], a: "Menghindari cedera" },
+                    { q: "NAPZA adalah singkatan dari...", o: ["Narkotika, Psikotropika, dan Zat Adiktif lainnya", "Narkoba, Psikologi, dan Zat Asing", "Narkotika, Psikologi, dan Zat Adiktif", "Narkoba, Psikiater, dan Zat Adiktif"], a: "Narkotika, Psikotropika, dan Zat Adiktif lainnya" },
+                    { q: "Gerakan memutar badan dengan satu kaki sebagai tumpuan dalam bola basket disebut...", o: ["Lay-up", "Dribble", "Pivot", "Rebound"], a: "Pivot" }
+                ]
+            }
+        ],
+        leaderboard: [
+            { name: 'Citra Lestari', score: 95, quiz: 'Dasar-Dasar Komputer' },
+            { name: 'Doni Firmansyah', score: 92, quiz: 'Algoritma & Pemrograman' },
+            { name: 'Budi Santoso', score: 88, quiz: 'Dasar-Dasar Komputer' },
+            { name: 'Siswa Rajin', score: 85, quiz: 'Sistem Bilangan' },
+            { name: 'Pemain Pro', score: 80, quiz: 'Dasar-Dasar Komputer' },
+        ]
+    };
+
+    // === STATE APLIKASI ===
+    let appState = {
+        currentUser: null,
+        activePage: 'main-page',
+        currentQuiz: null,
+        currentQuestionIndex: 0,
+        userAnswers: [],
+        timerInterval: null,
+        currentQuizMode: 'belajar', // belajar, kompetisi, multiplayer
+        multiplayerOpponentInterval: null,
+    };
+    
+    // === ELEMEN DOM ===
+    const pages = document.querySelectorAll('.page');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+
+    // === FUNGSI UTAMA ===
+
+    // --- Navigasi ---
+    function navigateTo(pageId) {
+        pages.forEach(page => {
+            page.classList.remove('active', 'fade-in');
+            if (page.id === pageId) {
+                page.classList.add('active');
+                // Use a slight delay to allow the display property to change before adding the animation class
+                setTimeout(() => page.classList.add('fade-in'), 50);
+            }
+        });
+        appState.activePage = pageId;
+    }
+
+    // --- Login & Logout ---
+    loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const user = db.users[email];
+
+        if (user && user.password === password) {
+            appState.currentUser = { email, ...user };
+            if (user.role === 'admin') {
+                initAdminDashboard();
+                navigateTo('admin-dashboard');
+            } else {
+                initStudentDashboard();
+                navigateTo('student-dashboard');
+            }
+            loginError.classList.add('hidden');
+        } else {
+            loginError.textContent = 'Email atau password salah!';
+            loginError.classList.remove('hidden');
+        }
+    });
+
+    function logout() {
+        appState.currentUser = null;
+        document.getElementById('email').value = '';
+        document.getElementById('password').value = '';
+        navigateTo('main-page');
+    }
+    
+    document.getElementById('admin-logout-btn').addEventListener('click', logout);
+    document.getElementById('student-logout-btn').addEventListener('click', logout);
+
+    // --- Inisialisasi Dashboard ---
+    function initAdminDashboard() {
+        document.getElementById('admin-name').textContent = `Welcome, ${appState.currentUser.name}`;
+        renderAdminQuizList();
+        renderAdminStudentList();
+        
+        const subjectSelect = document.getElementById('quiz-subject-input');
+        subjectSelect.innerHTML = db.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+    }
+
+    function initStudentDashboard() {
+        document.getElementById('student-name').textContent = appState.currentUser.name;
+        renderSubjectSelection();
+    }
+    
+    // --- Render Elemen UI ---
+    function renderAdminQuizList() {
+        const listContainer = document.getElementById('admin-quiz-list');
+        if (!db.quizzes.length) {
+            listContainer.innerHTML = `<p class="text-gray-500">Belum ada kuis yang dibuat.</p>`;
+            return;
+        }
+        listContainer.innerHTML = db.quizzes.map(quiz => `
+            <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
+                <div>
+                    <p class="font-semibold">${quiz.title}</p>
+                    <p class="text-sm text-gray-600">${db.subjects.find(s => s.id === quiz.subject)?.name || 'N/A'} | ${quiz.questions.length} Soal</p>
+                </div>
+                <div class="space-x-2">
+                    <button class="edit-quiz-btn text-blue-500 hover:text-blue-700" data-id="${quiz.id}"><i class="fas fa-edit"></i></button>
+                    <button class="delete-quiz-btn text-red-500 hover:text-red-700" data-id="${quiz.id}"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderAdminStudentList() {
+        const listContainer = document.getElementById('admin-student-list');
+        listContainer.innerHTML = Object.entries(db.users).filter(([_, user]) => user.role === 'student').map(([email, user]) => `
+             <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
+                <div>
+                    <p class="font-semibold">${user.name}</p>
+                    <p class="text-sm text-gray-600">${email}</p>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function renderSubjectSelection() {
+        const container = document.getElementById('subject-selection');
+        container.innerHTML = db.subjects.map(subject => `
+            <div data-subject-id="${subject.id}" class="subject-card-new h-52 text-white cursor-pointer shadow-lg">
+                <div class="bg-image ${subject.theme}"></div>
+                <div class="overlay"></div>
+                <div class="themed-content h-full flex flex-col justify-end p-5">
+                    <i class="fas ${subject.icon} text-4xl mb-3 drop-shadow-lg"></i>
+                    <h3 class="text-2xl font-bold tracking-tight">${subject.name}</h3>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function renderQuizListPage(subjectId) {
+        const subject = db.subjects.find(s => s.id === subjectId);
+        document.getElementById('quiz-list-title').textContent = `Kuis Tersedia untuk ${subject.name}`;
+        
+        const container = document.getElementById('quiz-cards-container');
+        const quizzesForSubject = db.quizzes.filter(q => q.subject === subjectId);
+        
+        if (quizzesForSubject.length === 0) {
+            container.innerHTML = `<p class="text-gray-500 col-span-full text-center text-xl">Belum ada kuis untuk mata pelajaran ini.</p>`;
+        } else {
+            container.innerHTML = quizzesForSubject.map(quiz => `
+                <div class="bg-white p-6 rounded-xl shadow-lg flex flex-col">
+                    <div class="flex-grow">
+                        <span class="text-sm font-semibold capitalize px-3 py-1 rounded-full ${quiz.difficulty === 'mudah' ? 'bg-green-100 text-green-800' : quiz.difficulty === 'sedang' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}">${quiz.difficulty}</span>
+                        <h3 class="text-xl font-bold mt-4 mb-2">${quiz.title}</h3>
+                        <p class="text-gray-600 mb-4">${quiz.questions.length} Soal Pilihan Ganda</p>
+                    </div>
+                    <div class="mt-auto pt-4 border-t space-y-2">
+                        <button data-quiz-id="${quiz.id}" data-mode="belajar" class="start-quiz-btn w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition"><i class="fas fa-book-open mr-2"></i>Mode Belajar</button>
+                        <button data-quiz-id="${quiz.id}" data-mode="kompetisi" class="start-quiz-btn w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition"><i class="fas fa-stopwatch mr-2"></i>Mode Kompetisi</button>
+                        <button data-quiz-id="${quiz.id}" data-mode="multiplayer" class="start-quiz-btn w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition"><i class="fas fa-users mr-2"></i>Mode Multiplayer</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        navigateTo('quiz-list-page');
+    }
+    
+    // --- Manajemen Kuis (Admin) ---
+    const modalContainer = document.getElementById('modal-container');
+    const quizModal = document.getElementById('quiz-modal');
+    const deleteModal = document.getElementById('delete-confirm-modal');
+    
+    document.getElementById('add-quiz-btn').addEventListener('click', () => openQuizModal());
+    document.getElementById('cancel-quiz-modal').addEventListener('click', closeModals);
+    document.getElementById('quiz-form').addEventListener('submit', saveQuiz);
+    document.getElementById('add-question-field-btn').addEventListener('click', addQuestionField);
+    
+    document.getElementById('admin-quiz-list').addEventListener('click', e => {
+        if (e.target.closest('.edit-quiz-btn')) {
+            const quizId = e.target.closest('.edit-quiz-btn').dataset.id;
+            openQuizModal(quizId);
+        }
+        if (e.target.closest('.delete-quiz-btn')) {
+            const quizId = e.target.closest('.delete-quiz-btn').dataset.id;
+            openDeleteModal(quizId);
+        }
+    });
+    
+    function openQuizModal(quizId = null) {
+        document.getElementById('quiz-form').reset();
+        document.getElementById('questions-editor').innerHTML = '';
+        
+        if (quizId) {
+            const quiz = db.quizzes.find(q => q.id === quizId);
+            document.getElementById('modal-title').textContent = 'Edit Kuis';
+            document.getElementById('quiz-id-input').value = quiz.id;
+            document.getElementById('quiz-title-input').value = quiz.title;
+            document.getElementById('quiz-subject-input').value = quiz.subject;
+            document.getElementById('quiz-difficulty-input').value = quiz.difficulty;
+            quiz.questions.forEach((q, index) => addQuestionField(q, index));
+        } else {
+            document.getElementById('modal-title').textContent = 'Buat Kuis Baru';
+            document.getElementById('quiz-id-input').value = '';
+            addQuestionField(); // Add one empty question field to start
+        }
+        
+        modalContainer.classList.remove('hidden');
+        quizModal.classList.remove('hidden');
+    }
+    
+    function addQuestionField(questionData = null, index = null) {
+        const editor = document.getElementById('questions-editor');
+        const questionIndex = index ?? editor.children.length;
+        const div = document.createElement('div');
+        div.className = 'bg-gray-100 p-4 rounded-lg border';
+        div.innerHTML = `
+            <div class="flex justify-between items-center mb-2">
+                <label class="font-semibold">Pertanyaan ${questionIndex + 1}</label>
+                <button type="button" class="remove-question-btn text-red-500 hover:text-red-700">&times;</button>
+            </div>
+            <textarea placeholder="Teks Pertanyaan" class="w-full p-2 border rounded-md mb-2" required>${questionData?.q || ''}</textarea>
+            <div class="grid grid-cols-2 gap-2">
+                ${[0,1,2,3].map(i => `
+                    <input type="text" placeholder="Pilihan ${i+1}" value="${questionData?.o[i] || ''}" class="w-full p-2 border rounded-md" required>
+                `).join('')}
+            </div>
+            <select class="w-full p-2 border rounded-md mt-2" required>
+                <option value="">-- Jawaban Benar --</option>
+                ${[1,2,3,4].map(i => `
+                    <option value="Pilihan ${i}" ${questionData && `Pilihan ${i}` === `Pilihan ${questionData.o.indexOf(questionData.a) + 1}` ? 'selected' : ''}>Pilihan ${i}</option>
+                `).join('')}
+            </select>
+        `;
+        div.querySelector('.remove-question-btn').onclick = () => div.remove();
+        editor.appendChild(div);
+    }
+    
+    function saveQuiz(e) {
+        e.preventDefault();
+        const quizId = document.getElementById('quiz-id-input').value;
+        const title = document.getElementById('quiz-title-input').value;
+        const subject = document.getElementById('quiz-subject-input').value;
+        const difficulty = document.getElementById('quiz-difficulty-input').value;
+        
+        const questions = [];
+        const questionFields = document.querySelectorAll('#questions-editor > div');
+        
+        for (const field of questionFields) {
+            const q = field.querySelector('textarea').value;
+            const optionsInputs = field.querySelectorAll('input[type="text"]');
+            const o = Array.from(optionsInputs).map(input => input.value);
+            const answerSelect = field.querySelector('select');
+            // 'Pilihan 1' -> '1' -> 0
+            const correctIndex = parseInt(answerSelect.value.split(' ')[1]) - 1;
+            const a = o[correctIndex];
+            
+            if (q && o.every(opt => opt) && a) {
+                questions.push({ q, o, a });
+            } else {
+                alert('Harap isi semua field pertanyaan dan jawaban.');
+                return;
+            }
+        }
+        
+        if (quizId) { // Edit
+            const index = db.quizzes.findIndex(q => q.id === quizId);
+            db.quizzes[index] = { ...db.quizzes[index], title, subject, difficulty, questions };
+        } else { // Create
+            const newQuiz = {
+                id: `q${Date.now()}`,
+                title, subject, difficulty, questions
+            };
+            db.quizzes.push(newQuiz);
+        }
+        
+        renderAdminQuizList();
+        closeModals();
+    }
+    
+    function openDeleteModal(quizId) {
+        modalContainer.classList.remove('hidden');
+        deleteModal.classList.remove('hidden');
+        document.getElementById('confirm-delete-btn').dataset.id = quizId;
+    }
+
+    document.getElementById('cancel-delete-btn').addEventListener('click', closeModals);
+    document.getElementById('confirm-delete-btn').addEventListener('click', (e) => {
+        const quizId = e.target.dataset.id;
+        db.quizzes = db.quizzes.filter(q => q.id !== quizId);
+        renderAdminQuizList();
+        closeModals();
+    });
+
+    function closeModals() {
+        modalContainer.classList.add('hidden');
+        quizModal.classList.add('hidden');
+        deleteModal.classList.add('hidden');
+        document.getElementById('leaderboard-modal').classList.add('hidden');
+        document.getElementById('review-modal').classList.add('hidden');
+    }
+    document.getElementById('modal-container').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-container') closeModals();
+    });
+
+    // --- Logika Kuis (Siswa) ---
+    document.getElementById('subject-selection').addEventListener('click', e => {
+        const subjectCard = e.target.closest('.subject-card-new');
+        if (subjectCard) {
+            const subjectId = subjectCard.dataset.subjectId;
+            renderQuizListPage(subjectId);
+        }
+    });
+
+    document.getElementById('back-to-subjects-btn').addEventListener('click', () => navigateTo('student-dashboard'));
+
+    document.getElementById('quiz-cards-container').addEventListener('click', e => {
+        const startBtn = e.target.closest('.start-quiz-btn');
+        if (startBtn) {
+            const quizId = startBtn.dataset.quizId;
+            const mode = startBtn.dataset.mode;
+            startQuiz(quizId, mode);
+        }
+    });
+    
+    function startQuiz(quizId, mode) {
+        appState.currentQuiz = db.quizzes.find(q => q.id === quizId);
+        appState.currentQuestionIndex = 0;
+        appState.userAnswers = new Array(appState.currentQuiz.questions.length).fill(null);
+        appState.currentQuizMode = mode;
+
+        if (mode === 'multiplayer') {
+            startMultiplayerLobby(quizId);
+        } else {
+            document.getElementById('quiz-active-title').textContent = appState.currentQuiz.title;
+            document.getElementById('quiz-active-subject').textContent = db.subjects.find(s => s.id === appState.currentQuiz.subject).name;
+            
+            const prevBtn = document.getElementById('prev-question-btn');
+            const timerContainer = document.getElementById('timer-display-container');
+            
+            if (mode === 'belajar') {
+                prevBtn.disabled = false;
+                timerContainer.classList.add('hidden');
+            } else { // kompetisi
+                prevBtn.disabled = true;
+                timerContainer.classList.remove('hidden');
+                startTimer(30, 'timer-text', 'timer-progress-circle');
+            }
+            
+            renderQuestion();
+            navigateTo('quiz-page');
+        }
+    }
+    
+    function renderQuestion() {
+        const quiz = appState.currentQuiz;
+        const index = appState.currentQuestionIndex;
+        const question = quiz.questions[index];
+        const totalQuestions = quiz.questions.length;
+
+        document.getElementById('question-number').textContent = `Soal ${index + 1} dari ${totalQuestions}`;
+        document.getElementById('question-text').textContent = question.q;
+        
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = question.o.map((option, i) => `
+            <button class="option-btn w-full text-left p-4 border rounded-lg hover:bg-indigo-50 transition duration-200">
+                <span class="font-bold mr-4 text-indigo-600">${String.fromCharCode(65 + i)}</span>
+                <span>${option}</span>
+            </button>
+        `).join('');
+        
+        updateProgressBar((index + 1) / totalQuestions * 100);
+        updateQuizNavigation();
+        highlightSelectedAnswer();
+    }
+    
+    function highlightSelectedAnswer() {
+        const selectedAnswer = appState.userAnswers[appState.currentQuestionIndex];
+        const optionButtons = document.querySelectorAll('.option-btn');
+        optionButtons.forEach(btn => {
+            btn.classList.remove('bg-indigo-100', 'border-indigo-500');
+            if (btn.querySelector('span:last-child').textContent === selectedAnswer) {
+                btn.classList.add('bg-indigo-100', 'border-indigo-500');
+            }
+        });
+    }
+
+    document.getElementById('options-container').addEventListener('click', e => {
+        const optionBtn = e.target.closest('.option-btn');
+        if (optionBtn) {
+            const selectedAnswer = optionBtn.querySelector('span:last-child').textContent;
+            appState.userAnswers[appState.currentQuestionIndex] = selectedAnswer;
+            highlightSelectedAnswer();
+             if (appState.currentQuizMode === 'kompetisi' || appState.currentQuizMode === 'multiplayer') {
+                // Auto-next in competitive modes
+                 setTimeout(() => {
+                    if (appState.currentQuestionIndex < appState.currentQuiz.questions.length - 1) {
+                        nextQuestion();
+                    } else {
+                        // If it's the last question, just wait
+                    }
+                }, 300);
+            }
+        }
+    });
+
+    function updateQuizNavigation() {
+        const index = appState.currentQuestionIndex;
+        const total = appState.currentQuiz.questions.length;
+        document.getElementById('prev-question-btn').style.visibility = index > 0 ? 'visible' : 'hidden';
+        document.getElementById('next-question-btn').style.display = index < total - 1 ? 'block' : 'none';
+        document.getElementById('finish-quiz-btn').style.display = index === total - 1 ? 'block' : 'none';
+    }
+    
+    function updateProgressBar(percentage) {
+        document.getElementById('quiz-progress-bar').style.width = `${percentage}%`;
+    }
+
+    document.getElementById('next-question-btn').addEventListener('click', nextQuestion);
+    document.getElementById('prev-question-btn').addEventListener('click', prevQuestion);
+    document.getElementById('finish-quiz-btn').addEventListener('click', finishQuiz);
+
+    function nextQuestion() {
+        if (appState.currentQuestionIndex < appState.currentQuiz.questions.length - 1) {
+            appState.currentQuestionIndex++;
+            if (appState.currentQuizMode === 'kompetisi') {
+                startTimer(30, 'timer-text', 'timer-progress-circle');
+            }
+            renderQuestion();
+        }
+    }
+
+    function prevQuestion() {
+        if (appState.currentQuestionIndex > 0) {
+            appState.currentQuestionIndex--;
+            renderQuestion();
+        }
+    }
+    
+    function startTimer(duration, textElId, circleElId) {
+        clearInterval(appState.timerInterval);
+        let timeLeft = duration;
+        const textEl = document.getElementById(textElId);
+        const circleEl = document.getElementById(circleElId);
+        const totalDash = 289;
+
+        const updateTimer = () => {
+            textEl.textContent = timeLeft;
+            const dashOffset = totalDash - (timeLeft / duration) * totalDash;
+            circleEl.style.strokeDashoffset = dashOffset;
+
+            if (timeLeft <= 10) {
+                 circleEl.style.stroke = '#ef4444'; // red-500
+            } else if (timeLeft <= 20) {
+                 circleEl.style.stroke = '#f59e0b'; // amber-500
+            } else {
+                 circleEl.style.stroke = '#4f46e5'; // indigo-600
+            }
+
+            if (timeLeft > 0) {
+                timeLeft--;
+            } else {
+                clearInterval(appState.timerInterval);
+                if (appState.currentQuizMode === 'multiplayer'){
+                    nextMultiplayerQuestion();
+                } else {
+                   // Time's up for the current question
+                    if (appState.currentQuestionIndex < appState.currentQuiz.questions.length - 1) {
+                        nextQuestion();
+                    } else {
+                        finishQuiz();
+                    }
+                }
+            }
+        };
+        
+        updateTimer();
+        appState.timerInterval = setInterval(updateTimer, 1000);
+    }
+    
+    function finishQuiz() {
+        clearInterval(appState.timerInterval);
+        let correct = 0;
+        appState.currentQuiz.questions.forEach((q, i) => {
+            if (appState.userAnswers[i] === q.a) {
+                correct++;
+            }
+        });
+        
+        const total = appState.currentQuiz.questions.length;
+        const score = Math.round((correct / total) * 100);
+        
+        document.getElementById('final-score').textContent = score;
+        document.getElementById('correct-answers').textContent = correct;
+        document.getElementById('wrong-answers').textContent = total - correct;
+
+        const resultTitle = document.getElementById('result-title');
+        const resultSubtitle = document.getElementById('result-subtitle');
+        const resultIcon = document.getElementById('result-icon');
+        
+        if (score >= 80) {
+            resultTitle.textContent = "Luar Biasa!";
+            resultSubtitle.textContent = "Kerja bagus, pemahamanmu sangat baik.";
+            resultIcon.className = "fas fa-trophy text-amber-400";
+        } else if (score >= 60) {
+            resultTitle.textContent = "Bagus!";
+            resultSubtitle.textContent = "Kamu berhasil! Terus tingkatkan lagi.";
+             resultIcon.className = "fas fa-medal text-slate-400";
+        } else {
+            resultTitle.textContent = "Coba Lagi, ya!";
+            resultSubtitle.textContent = "Jangan menyerah, belajar lagi dan pasti bisa.";
+            resultIcon.className = "fas fa-book-reader text-indigo-400";
+        }
+        
+        // Update leaderboard
+        db.leaderboard.push({ name: appState.currentUser.name, score: score, quiz: appState.currentQuiz.title });
+        db.leaderboard.sort((a, b) => b.score - a.score); // Sort descending
+        db.leaderboard = db.leaderboard.slice(0, 10); // Keep top 10
+
+        navigateTo('results-page');
+        setTimeout(() => showAchievementModal(), 1000);
+    }
+
+    document.getElementById('back-to-dashboard-btn').addEventListener('click', () => {
+        navigateTo('student-dashboard');
+    });
+
+    // --- Multiplayer ---
+    function startMultiplayerLobby(quizId) {
+        appState.currentQuiz = db.quizzes.find(q => q.id === quizId);
+        appState.currentQuestionIndex = 0;
+        appState.userAnswers = new Array(appState.currentQuiz.questions.length).fill(null);
+        
+        document.getElementById('multiplayer-lobby').classList.remove('hidden');
+        document.getElementById('multiplayer-quiz-area').classList.add('hidden');
+        navigateTo('multiplayer-page');
+
+        setTimeout(() => {
+            document.getElementById('multiplayer-status').textContent = `Lawan ditemukan: SiswaBot_${Math.floor(Math.random() * 1000)}`;
+            setTimeout(() => {
+                initMultiplayerQuiz();
+            }, 1500);
+        }, 3000);
+    }
+    
+    document.getElementById('cancel-multiplayer-btn').addEventListener('click', () => {
+         navigateTo('student-dashboard');
+    });
+
+    function initMultiplayerQuiz() {
+        document.getElementById('multiplayer-lobby').classList.add('hidden');
+        document.getElementById('multiplayer-quiz-area').classList.remove('hidden');
+
+        document.getElementById('multiplayer-quiz-title').textContent = `Pertarungan Kuis: ${appState.currentQuiz.title}`;
+        document.getElementById('mp-player1-name').textContent = appState.currentUser.name;
+        document.getElementById('mp-player2-name').textContent = 'SiswaBot';
+
+        renderMultiplayerQuestion();
+        startOpponentSimulation();
+    }
+
+    function renderMultiplayerQuestion() {
+         const quiz = appState.currentQuiz;
+        const index = appState.currentQuestionIndex;
+        const question = quiz.questions[index];
+
+        document.getElementById('mp-question-number').textContent = `Soal ${index + 1} / ${quiz.questions.length}`;
+        document.getElementById('mp-question-text').textContent = question.q;
+        document.getElementById('mp-options-container').innerHTML = question.o.map((option, i) => `
+            <button class="mp-option-btn w-full text-left p-4 border border-gray-600 bg-gray-700 rounded-lg hover:bg-indigo-900 transition duration-200">
+                <span class="font-bold mr-4 text-indigo-400">${String.fromCharCode(65 + i)}</span>
+                <span>${option}</span>
+            </button>
+        `).join('');
+        startTimer(30, 'mp-timer-text', 'mp-timer-progress-circle');
+    }
+
+    document.getElementById('mp-quiz-interface').addEventListener('click', e => {
+        const optionBtn = e.target.closest('.mp-option-btn');
+        if (optionBtn) {
+            const selectedAnswer = optionBtn.querySelector('span:last-child').textContent;
+            appState.userAnswers[appState.currentQuestionIndex] = selectedAnswer;
+
+            // Check if correct and update score
+            const question = appState.currentQuiz.questions[appState.currentQuestionIndex];
+            if (selectedAnswer === question.a) {
+                const currentScore = parseInt(document.getElementById('mp-player1-score').textContent);
+                document.getElementById('mp-player1-score').textContent = currentScore + 10;
+            }
+            
+            optionBtn.classList.add('bg-indigo-800', 'border-indigo-400');
+            // Disable all buttons after answering
+            document.querySelectorAll('.mp-option-btn').forEach(btn => btn.disabled = true);
+            
+            setTimeout(() => {
+                nextMultiplayerQuestion();
+            }, 500);
+        }
+    });
+
+    function nextMultiplayerQuestion() {
+        const total = appState.currentQuiz.questions.length;
+        if (appState.currentQuestionIndex < total - 1) {
+            appState.currentQuestionIndex++;
+            renderMultiplayerQuestion();
+            updateMultiplayerProgress(document.getElementById('mp-player1-progress'), (appState.currentQuestionIndex / total * 100));
+        } else {
+            finishMultiplayerQuiz();
+        }
+    }
+
+    function startOpponentSimulation() {
+        let opponentQuestionIndex = 0;
+        let opponentScore = 0;
+        const totalQuestions = appState.currentQuiz.questions.length;
+
+        appState.multiplayerOpponentInterval = setInterval(() => {
+            if (opponentQuestionIndex < totalQuestions) {
+                // Simulate thinking time
+                const thinkingTime = Math.random() * 5000 + 2000; // 2-7 seconds
+                setTimeout(() => {
+                    // 75% chance of getting it right
+                    if (Math.random() < 0.75) {
+                        opponentScore += 10;
+                        document.getElementById('mp-player2-score').textContent = opponentScore;
+                    }
+                    opponentQuestionIndex++;
+                    updateMultiplayerProgress(document.getElementById('mp-player2-progress'), (opponentQuestionIndex / totalQuestions * 100));
+                }, thinkingTime);
+            } else {
+                clearInterval(appState.multiplayerOpponentInterval);
+            }
+        }, 7000); // Opponent answers every 7 seconds
+    }
+
+    function updateMultiplayerProgress(progressBar, percentage) {
+        progressBar.style.width = `${percentage}%`;
+    }
+
+    function finishMultiplayerQuiz() {
+        clearInterval(appState.multiplayerOpponentInterval);
+        clearInterval(appState.timerInterval);
+        
+        const myScore = parseInt(document.getElementById('mp-player1-score').textContent);
+        const opponentScore = parseInt(document.getElementById('mp-player2-score').textContent);
+
+        // A bit of a hack to reuse the results page for multiplayer
+        document.getElementById('final-score').textContent = myScore;
+        const correctAnswers = myScore / 10;
+        const total = appState.currentQuiz.questions.length;
+        document.getElementById('correct-answers').textContent = correctAnswers;
+        document.getElementById('wrong-answers').textContent = total - correctAnswers;
+
+        const resultTitle = document.getElementById('result-title');
+        const resultSubtitle = document.getElementById('result-subtitle');
+        const resultIcon = document.getElementById('result-icon');
+
+        if (myScore > opponentScore) {
+            resultTitle.textContent = "Kamu Menang!";
+            resultSubtitle.textContent = `Skor akhir: ${myScore} vs ${opponentScore}. Selamat!`;
+            resultIcon.className = "fas fa-crown text-amber-500";
+        } else if (myScore < opponentScore) {
+             resultTitle.textContent = "Kamu Kalah!";
+            resultSubtitle.textContent = `Skor akhir: ${myScore} vs ${opponentScore}. Jangan menyerah!`;
+            resultIcon.className = "fas fa-shield-alt text-gray-500";
+        } else {
+             resultTitle.textContent = "Hasil Seri!";
+            resultSubtitle.textContent = `Skor akhir: ${myScore} vs ${opponentScore}. Pertarungan yang hebat!`;
+            resultIcon.className = "fas fa-handshake text-indigo-500";
+        }
+
+        navigateTo('results-page');
+    }
+
+
+    // --- Fitur Tambahan (Achievement, Leaderboard, Review) ---
+    function showAchievementModal() {
+        const modal = document.getElementById('achievement-modal');
+        modalContainer.classList.remove('hidden');
+        modal.classList.remove('hidden');
+    }
+
+    document.getElementById('close-achievement-modal').addEventListener('click', () => {
+        document.getElementById('achievement-modal').classList.add('hidden');
+        // Don't close the whole container if other modals might be open, but in this flow it's safe.
+        if(!document.querySelector('#modal-container > div:not(.hidden)')) {
+            modalContainer.classList.add('hidden');
+        }
+    });
+
+    document.getElementById('leaderboard-btn').addEventListener('click', () => {
+        const content = document.getElementById('leaderboard-content');
+        content.innerHTML = db.leaderboard.map((entry, index) => `
+            <div class="flex items-center bg-gray-50 p-3 rounded-lg">
+                <div class="w-8 text-center text-lg font-bold ${index === 0 ? 'text-amber-500' : index === 1 ? 'text-gray-500' : index === 2 ? 'text-orange-700' : 'text-gray-400'}">
+                    ${index < 3 ? `<i class="fas fa-trophy"></i>` : index + 1}
+                </div>
+                <div class="flex-grow ml-4">
+                    <p class="font-semibold">${entry.name}</p>
+                    <p class="text-sm text-gray-500">Kuis: ${entry.quiz}</p>
+                </div>
+                <div class="text-xl font-bold text-indigo-600">${entry.score}</div>
+            </div>
+        `).join('');
+        modalContainer.classList.remove('hidden');
+        document.getElementById('leaderboard-modal').classList.remove('hidden');
+    });
+    
+    document.getElementById('close-leaderboard-modal').addEventListener('click', closeModals);
+    
+    document.getElementById('review-answers-btn').addEventListener('click', () => {
+        const content = document.getElementById('review-content');
+        content.innerHTML = appState.currentQuiz.questions.map((q, i) => {
+            const userAnswer = appState.userAnswers[i];
+            const isCorrect = userAnswer === q.a;
+            let optionsHtml = q.o.map(option => {
+                let classes = 'p-3 rounded-md ';
+                if (option === q.a) {
+                    classes += 'bg-green-100 text-green-800 border border-green-300'; // Correct answer
+                } else if (option === userAnswer && !isCorrect) {
+                     classes += 'bg-red-100 text-red-800 border border-red-300'; // Wrong user answer
+                } else {
+                    classes += 'bg-gray-100';
+                }
+                return `<li class="${classes}">${option}</li>`;
+            }).join('');
+
+            return `
+                <div class="border-b pb-4">
+                    <p class="font-semibold mb-2">${i+1}. ${q.q}</p>
+                    <ul class="space-y-2 list-none pl-0">
+                        ${optionsHtml}
+                    </ul>
+                    <div class="mt-2 text-sm">
+                        Jawabanmu: <span class="font-bold ${isCorrect ? 'text-green-600' : 'text-red-600'}">${userAnswer || 'Tidak dijawab'} ${isCorrect ? '<i class="fas fa-check"></i>' : '<i class="fas fa-times"></i>'}</span>
+                        ${!isCorrect ? `<br>Jawaban Benar: <span class="font-bold text-green-600">${q.a}</span>` : ''}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        modalContainer.classList.remove('hidden');
+        document.getElementById('review-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('close-review-modal').addEventListener('click', closeModals);
+
+});
+</script>
+
+</body>
+</html>
+
+
